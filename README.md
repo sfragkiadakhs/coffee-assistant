@@ -86,6 +86,35 @@ from coffee_assistant.rag import rag
 rag("What regions produce Arabica coffee?")
 ```
 
+### As an MCP server (Claude Desktop)
+
+`mcp_server.py` offers `rag()` as one tool, `ask_coffee_assistant(question)`, over the
+Model Context Protocol (stdio). Any MCP app can start it and ask coffee questions. For
+Claude Desktop, add this to `claude_desktop_config.json` (Settings, Developer, Edit
+Config) with your own paths, then fully quit and restart the app:
+
+```json
+{
+  "mcpServers": {
+    "coffee-assistant": {
+      "command": "C:\\path\\to\\uv.exe",
+      "args": ["--directory", "C:\\path\\to\\coffee-assistant", "run", "mcp_server.py"]
+    }
+  }
+}
+```
+
+Then ask in a new chat: *"Ask the Coffee Assistant: how much caffeine is in an espresso
+compared to a filter coffee?"*
+
+![Claude Desktop calling ask_coffee_assistant](images/mcp-claude-desktop.png)
+
+**What testing it showed:** Claude Desktop defers tools, so at first it sees only the
+tool's name and not its docstring. A better docstring alone changed nothing. Server
+`instructions` describe the server when the app connects, but for well-known facts and
+current prices Claude still preferred its own knowledge and its built-in web search.
+Naming the tool in the question makes the call reliable.
+
 ### Running the tests
 
 ```bash
@@ -319,6 +348,9 @@ dashboard definition. Import it via Grafana's UI (Dashboards → New → Import)
   estimated cost (rewrite + answer).
 - `coffee_assistant/db.py`: Postgres logging. `init_db()` creates the `conversations`/
   `feedback` tables, `save_conversation()`/`save_feedback()` write to them.
+- `mcp_server.py`: MCP server (stdio) that offers `rag()` as the tool
+  `ask_coffee_assistant`. Server instructions and the docstring tell the AI app when to
+  use it. `tests/test_mcp_server.py` calls it in-process with a fake `rag()`.
 - `streamlit_app.py`: Streamlit chat UI. The conversation stays on screen as chat
   bubbles (kept in `st.session_state` for the browser session), and the earlier turns
   go to `rag()` as history. Dollar signs in answers are escaped, so prices don't turn
