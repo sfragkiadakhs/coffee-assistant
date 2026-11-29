@@ -53,3 +53,32 @@ def test_long_result_is_cut_but_keeps_its_source(monkeypatch):
     assert long_page[:rag.MAX_RESULT_CHARS] in text
     assert long_page[:rag.MAX_RESULT_CHARS + 1] not in text
     assert "https://example.com/shop" in text
+
+
+# Real incident 28.11 (Claude Desktop log): Tavily dropped the connection during
+# the HTTPS handshake, and the uncaught ConnectionError crashed the whole answer.
+# A failed search must come back to the model as text, so it can still answer.
+
+def test_network_error_returns_message(monkeypatch):
+    def dropped_connection(*a, **kw):
+        raise rag.requests.ConnectionError("Connection aborted, WinError 10054")
+
+    monkeypatch.setenv("TAVILY_API_KEY", "test-key")
+    monkeypatch.setattr(rag.requests, "post", dropped_connection)
+
+    text = rag.web_search("arabica price today")
+
+    assert text.startswith("Web search failed")
+
+
+def test_http_error_returns_message(monkeypatch):
+    def server_error():
+        raise rag.requests.HTTPError("500 Server Error")
+
+    monkeypatch.setenv("TAVILY_API_KEY", "test-key")
+    monkeypatch.setattr(rag.requests, "post",
+                        lambda *a, **kw: NS(raise_for_status=server_error, json=lambda: {}))
+
+    text = rag.web_search("arabica price today")
+
+    assert text.startswith("Web search failed")

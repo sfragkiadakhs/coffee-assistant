@@ -195,10 +195,14 @@ def chat(messages, model="gpt-4o-mini"):
 MAX_RESULT_CHARS = 500
 def web_search(query):
     key = os.environ["TAVILY_API_KEY"]
-    response = requests.post("https://api.tavily.com/search",
-            headers={"Authorization": f"Bearer {key}"},
-            json={"query": query, "max_results": 3}, timeout=10)
-    response.raise_for_status()
+    try:
+        response = requests.post("https://api.tavily.com/search",
+                headers={"Authorization": f"Bearer {key}"},
+                json={"query": query, "max_results": 3}, timeout=10)
+        response.raise_for_status()
+    except requests.RequestException as error:
+        return f"Web search failed: {error}. Answer from the database or say the web search is unavailable."
+    
     results = response.json()["results"]
     lines=[]
     for r in results:

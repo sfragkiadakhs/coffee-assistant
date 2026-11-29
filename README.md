@@ -304,6 +304,25 @@ dashboard definition. Import it via Grafana's UI (Dashboards → New → Import)
 - **Lesson:** the model's output is untrusted input. Unit tests with fakes passed, and
   only the real run found it.
 
+**MCP tool failed once in Claude Desktop, the retry worked**
+
+- **Symptom:** on the first test in Claude Desktop, `ask_coffee_assistant` returned a
+  tool error. The same question a few seconds later worked.
+- **Diagnosis:** Claude Desktop writes each server's stderr to its own log
+  (`mcp-server-coffee-assistant.log`). Searching it with `Select-String` found
+  `ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by
+  the remote host`. The traceback ran from `mcp_server.py` through `run_tool()` into
+  `web_search()`, where `requests.post` to Tavily failed during the HTTPS handshake.
+- **Root cause:** the network drop came from Tavily, but the crash was ours.
+  `run_tool()` only catches `TypeError`, so the `requests.ConnectionError` went up and
+  ended the whole answer.
+- **Fix:** `web_search()` catches `requests.RequestException` (network and HTTP errors)
+  and returns "Web search failed: …" to the model, so it can still answer from the
+  database. Other errors still crash, so real bugs stay visible. Two tests fake a
+  dropped connection and an HTTP 500.
+- **Lesson:** when a failure is gone, the log is the only witness. Catch the errors
+  you expect from an outside service where you call it, and let the rest crash.
+
 **"Last month" answered for 2023**
 
 - **Symptom:** after the crash fix, the same question was answered with a price from
