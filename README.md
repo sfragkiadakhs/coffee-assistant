@@ -1,10 +1,20 @@
 # Coffee Assistant
 
+![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-tool_calling-412991)
+![MCP](https://img.shields.io/badge/MCP-server-555555)
+![DuckDB](https://img.shields.io/badge/DuckDB-FFF000?logo=duckdb&logoColor=black)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?logo=grafana&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white)
+
 A RAG chatbot that answers coffee questions from Wikipedia articles, with measured retrieval and answer quality.
 Capstone project of LLM Zoomcamp 2026 ([certificate](#certificate)).
 
 **Results:** hybrid search finds the right chunk in 79% of test questions (Hit Rate 0.79 vs. 0.55 keyword-only) ·
-97 of 100 test answers rated relevant by an LLM judge.
+98 of 100 test answers rated relevant by an LLM judge.
 
 **Live demo:** [coffee-assist.streamlit.app](https://coffee-assist.streamlit.app/). The first load after a restart takes about 10 seconds.
 Some company networks block the live app, so here it is in action: an answer from the
@@ -62,7 +72,7 @@ vars are only needed for monitoring, and the defaults work fine for local use.
 uv run streamlit run streamlit_app.py
 ```
 
-Opens a browser UI with a question box. On startup it loads the chunks from
+Opens the chat UI in your browser. On startup it loads the chunks from
 `data/coffee.duckdb` and their precomputed vectors from `data/embeddings.npz`. If the
 vectors file is missing or doesn't match the chunks, it embeds all chunks instead
 (slower). Every question after that hits the cached index directly. If you're not
@@ -244,16 +254,22 @@ flowchart TD
     Vector["Vector search<br/>(ONNX MiniLM embeddings)"]
     DuckDB[("DuckDB<br/>chunked Wikipedia articles")]
     LLM["OpenAI LLM<br/>gpt-4o-mini"]
+    Web["Web search<br/>(Tavily API)"]
+    MCPClient["AI app, e.g. Claude Desktop"]
+    MCPServer["MCP server<br/>(mcp_server.py)"]
     DB[("PostgreSQL<br/>conversations + feedback")]
     Grafana["Grafana dashboard<br/>localhost:3000"]
 
     User --> UI
     UI --> RAG
+    MCPClient -->|ask_coffee_assistant| MCPServer
+    MCPServer --> RAG
     RAG -->|hybrid search, RRF| Keyword
     RAG -->|hybrid search, RRF| Vector
     Keyword --> DuckDB
     Vector --> DuckDB
     RAG -->|rewrite query, then answer| LLM
+    RAG -->|web_search, when the model asks for it| Web
     RAG --> UI
     UI --> DB
     DB --> Grafana
