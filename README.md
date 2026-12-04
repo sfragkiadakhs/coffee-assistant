@@ -245,41 +245,88 @@ Run it with `uv run python -m eval.run_borderline` (27 real API calls, about $0.
 
 ## Architecture
 
+**What talks to what**, grouped by where it runs:
+
 ```mermaid
-flowchart TD
+flowchart TB
     User["User"]
-    UI["Streamlit UI<br/>(streamlit_app.py)"]
-    RAG["RAG module (rag.py)"]
-    Keyword["Keyword search<br/>(minsearch, TF-IDF)"]
-    Vector["Vector search<br/>(ONNX MiniLM embeddings)"]
-    DuckDB[("DuckDB<br/>chunked Wikipedia articles")]
-    LLM["OpenAI LLM<br/>gpt-4o-mini"]
-    Web["Web search<br/>(Tavily API)"]
-    MCPClient["AI app, e.g. Claude Desktop"]
-    MCPServer["MCP server<br/>(mcp_server.py)"]
-    DB[("PostgreSQL<br/>conversations + feedback")]
-    Grafana["Grafana dashboard<br/>localhost:3000"]
+    AIApp["AI app, e.g. Claude Desktop"]
 
-    User --> UI
-    UI --> RAG
-    MCPClient -->|ask_coffee_assistant| MCPServer
-    MCPServer --> RAG
-    RAG -->|hybrid search, RRF| Keyword
-    RAG -->|hybrid search, RRF| Vector
-    Keyword --> DuckDB
-    Vector --> DuckDB
-    RAG -->|rewrite query, then answer| LLM
-    RAG -->|web_search, when the model asks for it| Web
-    RAG --> UI
-    UI --> DB
-    DB --> Grafana
+    subgraph App["Coffee Assistant (Docker, or Streamlit Cloud for the demo)"]
+        UI["Streamlit UI"]
+        MCP["MCP server"]
+        RAG["rag()"]
+        Hybrid["Hybrid search"]
+    end
 
-    style Keyword fill:#1e3a5f,color:#fff
-    style Vector fill:#1e3a5f,color:#fff
-    style LLM fill:#10a37f,color:#fff
-    style DB fill:#336791,color:#fff
-    style Grafana fill:#f46800,color:#fff
+    subgraph Data["Knowledge base (built once, shipped with the app)"]
+        Chunks[("Chunks")]
+        Vectors[("Vectors")]
+    end
+
+    subgraph APIs["External APIs"]
+        OpenAI["OpenAI"]
+        Tavily["Tavily"]
+    end
+
+    subgraph Monitoring["Logging and monitoring"]
+        Postgres[("PostgreSQL")]
+        Grafana["Grafana"]
+    end
+
+    User -->|asks| UI
+    AIApp -->|calls| MCP
+    UI -->|calls| RAG
+    MCP -->|calls| RAG
+    RAG -->|searches| Hybrid
+    Hybrid -->|reads| Chunks
+    Hybrid -->|reads| Vectors
+    RAG -->|prompts| OpenAI
+    RAG -->|searches the web| Tavily
+    UI -->|logs| Postgres
+    Grafana -->|queries| Postgres
 ```
+
+| Component | Details |
+|---|---|
+| Streamlit UI | `streamlit_app.py`, chat kept in `st.session_state`, port 8501 |
+| MCP server | `mcp_server.py`, one tool `ask_coffee_assistant`, stdio |
+| `rag()` | `coffee_assistant/rag.py`: query rewrite, prompt, tool loop, token cost |
+| Hybrid search | `retrieval.py`: keyword (minsearch, TF-IDF) and vector search (local ONNX MiniLM, no API), merged with RRF (k=1), top 10 |
+| Chunks, Vectors | `data/coffee.duckdb` (Wikipedia chunks), `data/embeddings.npz` (their vectors) |
+| OpenAI | gpt-4o-mini, for the rewrite and the answer |
+| Tavily | web search API, 3 results with their URLs |
+| PostgreSQL | `conversations` + `feedback` tables (local in Docker, Neon for the live demo) |
+| Grafana | 5-panel dashboard, port 3000 |
+
+**One question, step by step:**
+
+```mermaid
+sequenceDiagram
+    participant UI as Streamlit UI
+    participant RAG as rag()
+    participant Search as Hybrid search
+    participant LLM as OpenAI
+    participant Web as Tavily
+
+    UI->>RAG: question + last 6 chat messages
+    RAG->>LLM: rewrite into a standalone search query
+    LLM-->>RAG: search query
+    RAG->>Search: search query
+    Search-->>RAG: top 10 chunks
+    RAG->>LLM: prompt with the original question, chunks and today's date
+    loop only if the model asks for web search (max 5 rounds)
+        LLM-->>RAG: tool call web_search(query)
+        RAG->>Web: query
+        Web-->>RAG: 3 results with URLs
+        RAG->>LLM: tool result
+    end
+    LLM-->>RAG: answer with its source
+    RAG-->>UI: answer, tokens, cost, response time
+```
+
+The model never calls Tavily itself. It only asks for the tool, and `rag.py` runs it and
+sends the result back.
 
 ## Monitoring
 
