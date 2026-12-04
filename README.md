@@ -11,7 +11,7 @@ Some company networks block the live app, so here it is in action: an answer fro
 coffee database, a current price from web search with its link, a German question answered
 in German, and an off-topic question it declines.
 
-![Coffee Assistant answering three questions](images/demo.gif)
+![Coffee Assistant answering four questions](images/demo.gif)
 
 ## Problem
 
@@ -20,8 +20,6 @@ means digging through long, disconnected Wikipedia articles to find one specific
 Coffee Assistant is a RAG chatbot that lets you just ask ("What's the difference between
 Arabica and Robusta?", "How is coffee roasted?") and get a direct, sourced answer pulled from
 that same set of articles, instead of reading through them yourself.
-
-![Coffee Assistant UI](images/user-interface.png)
 
 ## Quickstart
 
