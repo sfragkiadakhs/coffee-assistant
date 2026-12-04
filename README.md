@@ -213,6 +213,28 @@ The first try made the bot give up too often, so only the narrow rule was kept. 
 setup is used in production (`rag.py`), and the caffeine question now gets the right answer
 (under 400 mg a day for adults).
 
+### Round 3: borderline cases (refusals and answers from memory)
+
+In a live demo, "Was ist die Geschichte von Publik Coffee Roasters?" was refused, and
+"Kennst du Publik Coffee Roasters?" got an invented answer with a false
+"(source: coffee database)". The prompt listed coffee topics but not roasters, cafés or
+brands, and it had no rule for a name the database doesn't know.
+
+`eval/borderline_cases.csv` holds 9 cases with the expected answer type (`web`, `db` or
+`refuse`). `eval/run_borderline.py` asks each one 3 times, because the same question can
+get a different answer type from run to run, and counts the right ones. The counting code
+is in `coffee_assistant/evaluation.py`, with tests in `tests/test_evaluation.py`.
+
+| Prompt | Right answer type |
+|---|---|
+| Old | 10/27 |
+| **New (roasters, cafés and brands in scope, unknown names go to web search)** | **24/27** |
+
+The off-topic cases and "What is arabica?" stayed at 3/3. Open: "What is Bulletproof
+coffee?" is right only 1 of 3 times.
+
+Run it with `uv run python -m eval.run_borderline` (27 real API calls, about $0.03).
+
 ## Architecture
 
 ```mermaid
@@ -365,6 +387,10 @@ dashboard definition. Import it via Grafana's UI (Dashboards → New → Import)
 - `coffee_assistant/rag.py`: query rewriting, prompt building and the LLM call.
   `search()` delegates to `retrieval.hybrid_search()`. It also tracks response time and
   estimated cost (rewrite + answer).
+- `coffee_assistant/evaluation.py`: `classify()` sorts an answer into `db`, `web` or
+  `refuse` by its source line, and `score_case()` counts the right ones over several runs.
+- `eval/`: borderline cases (`borderline_cases.csv`) and the script that runs them
+  against the real bot (`run_borderline.py`).
 - `coffee_assistant/db.py`: Postgres logging. `init_db()` creates the `conversations`/
   `feedback` tables, `save_conversation()`/`save_feedback()` write to them.
 - `mcp_server.py`: MCP server (stdio) that offers `rag()` as the tool
