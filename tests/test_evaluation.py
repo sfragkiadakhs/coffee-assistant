@@ -1,4 +1,4 @@
-from coffee_assistant.evaluation import classify, score_case
+from coffee_assistant.evaluation import classify, score_case, hit_rate, mrr
 
 
 def test_database_source_is_db():
@@ -51,3 +51,48 @@ def test_score_case_returns_zero_when_nothing_matches():
     ]
     fake_ask = lambda question: answers.pop(0)
     assert score_case("Was ist die Geschichte von Publik Coffee Roasters?", "web", fake_ask, runs=3) == 0
+
+
+def test_hit_rate_is_share_of_questions_with_a_hit():
+    relevance_total = [[True, False, False, False],
+                       [False, False, True, False],
+                       [True, False, False, False],
+                       [False, False, False, False]]
+    assert hit_rate(relevance_total) == 0.75
+
+
+def test_hit_rate_is_zero_when_no_question_has_a_hit():
+    relevance_total = [[False, False, False, False],
+                       [False, False, False, False],
+                       [False, False, False, False],
+                       [False, False, False, False]]
+    assert hit_rate(relevance_total) == 0
+
+
+def test_hit_rate_ignores_the_rank_of_the_hit():
+    hit_at_rank_2 = [[False, True, False, False, False, False, False, False, False, False]]
+    hit_at_rank_4 = [[False, False, False, True, False, False, False, False, False, False]]
+    assert hit_rate(hit_at_rank_2) == hit_rate(hit_at_rank_4)
+    assert hit_rate(hit_at_rank_2) == 1.0
+
+
+def test_mrr_is_average_of_one_over_rank():
+    # ranks 1, 2, not found, 4: (1 + 1/2 + 0 + 1/4) / 4 = 0.4375
+    relevance_total = [[True, False, False, False],
+                       [False, True, False, False],
+                       [False, False, False, False],
+                       [False, False, False, True]]
+    assert mrr(relevance_total) == 0.4375
+
+
+def test_mrr_is_zero_when_no_question_has_a_hit():
+    relevance_total = [[False, False, False, False],
+                       [False, False, False, False]]
+    assert mrr(relevance_total) == 0
+
+
+def test_mrr_is_lower_when_the_hit_is_further_down():
+    hit_at_rank_2 = [[False, True, False, False]]
+    hit_at_rank_4 = [[False, False, False, True]]
+    assert mrr(hit_at_rank_2) == 0.5
+    assert mrr(hit_at_rank_4) == 0.25

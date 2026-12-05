@@ -10,8 +10,31 @@ def classify(answer):
 def score_case(question, expected, ask, runs=3):
     """Ask the same question `runs` times and count how often the answer type is `expected`."""
     counter = 0
-    for i in range(0,runs):
+    for _ in range(runs):
         answer = ask(question)
         if classify(answer) == expected:
             counter += 1
     return counter
+
+
+def hit_rate(relevance_total):
+    """Fraction of questions whose right chunk is anywhere in the results (position ignored)."""
+    cnt = 0
+
+    for line in relevance_total:
+        if True in line:
+            cnt = cnt + 1
+
+    return cnt / len(relevance_total)
+
+
+def mrr(relevance_total):
+    """Mean Reciprocal Rank: average of 1/rank of the right chunk (0 if it wasn't found)."""
+    total_score = 0.0
+
+    for line in relevance_total:
+        for rank, relevant in enumerate(line, start=1):
+            if relevant:
+                total_score = total_score + 1 / rank
+
+    return total_score / len(relevance_total)

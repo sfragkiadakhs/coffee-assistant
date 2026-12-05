@@ -142,7 +142,8 @@ imported. The tests replace the LLM with a fake, so no API call is made.
 ## Retrieval evaluation
 
 `notebooks/retrieval-eval.ipynb` evaluates three retrieval strategies against the
-ground-truth question set, using Hit Rate and MRR (top 10 results):
+ground-truth question set, using Hit Rate and MRR (top 10 results). Both metrics live in
+`coffee_assistant/evaluation.py` with unit tests, and the notebook imports them:
 
 | Method | Hit Rate | MRR |
 |---|---|---|
