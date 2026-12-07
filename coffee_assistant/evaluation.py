@@ -38,3 +38,19 @@ def mrr(relevance_total):
                 total_score = total_score + 1 / rank
 
     return total_score / len(relevance_total)
+
+
+def evaluate(ground_truth, search_function):
+    """Run a search over every ground-truth question and return its hit rate and MRR."""
+    relevance_total = []
+
+    for q in ground_truth:
+        chunk_id = q['chunk_id']
+        results = search_function(q)
+        relevance = [d['chunk_id'] == chunk_id for d in results]
+        relevance_total.append(relevance)
+
+    return {
+        'hit_rate': hit_rate(relevance_total),
+        'mrr': mrr(relevance_total),
+    }

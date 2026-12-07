@@ -1,4 +1,4 @@
-from coffee_assistant.evaluation import classify, score_case, hit_rate, mrr
+from coffee_assistant.evaluation import classify, score_case, hit_rate, mrr, evaluate
 
 
 def test_database_source_is_db():
@@ -96,3 +96,23 @@ def test_mrr_is_lower_when_the_hit_is_further_down():
     hit_at_rank_4 = [[False, False, False, True]]
     assert mrr(hit_at_rank_2) == 0.5
     assert mrr(hit_at_rank_4) == 0.25
+
+
+def test_evaluate_works():
+    ground_truth = [
+        {"question": "What is arabica?", "chunk_id": "1"},
+        {"question": "What is robusta?", "chunk_id": "2"},
+    ]
+    
+    results_per_question = {
+        "What is arabica?": [{"chunk_id": "1"}, {"chunk_id": "5"}],  # right chunk at rank 1
+        "What is robusta?": [{"chunk_id": "3"}, {"chunk_id": "4"}],  # right chunk "2" missing
+    }
+
+    def fake_search(q):
+        # q is one ground-truth item, so look up its question
+        return results_per_question[q["question"]]
+
+    result = evaluate(ground_truth, fake_search)
+
+    assert result == {"hit_rate": 0.5, "mrr": 0.5}
