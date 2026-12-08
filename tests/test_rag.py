@@ -68,3 +68,14 @@ def test_prompt_keeps_the_bot_on_coffee_and_in_the_users_language(seen):
     assert "isn't about coffee, don't search the web" in prompt
     assert "language the QUESTION is written in" in prompt
     assert "Coffee words from other languages" in prompt   # "crema" made it answer in Spanish
+
+
+def test_get_client_returns_the_same_client_twice(monkeypatch):
+    # Arrange: a fake key, and an empty stored client
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(rag, "_client", None)
+
+    first = rag.get_client()
+    second =rag.get_client()
+
+    assert first is second

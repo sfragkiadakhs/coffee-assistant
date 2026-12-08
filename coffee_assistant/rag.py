@@ -6,7 +6,14 @@ from datetime import date
 import json, os, requests
 
 load_dotenv()
-client = OpenAI()
+_client = None
+
+
+def get_client():
+    global _client
+    if _client is None:
+        _client = OpenAI()
+    return _client
 
 
 def get_index():
@@ -83,7 +90,7 @@ def build_prompt(query, search_results, prompt_template=prompt_template):
 
 
 def llm(prompt, model="gpt-4o-mini"):
-    response = client.chat.completions.create(
+    response = get_client().chat.completions.create(
         model=model, messages=[{"role": "user", "content": prompt}]
     )
 
@@ -181,7 +188,7 @@ WEB_SEARCH_TOOL = {
 
 
 def chat(messages, model="gpt-4o-mini"):
-    response = client.chat.completions.create(
+    response = get_client().chat.completions.create(
         model=model, messages=messages, tools=[WEB_SEARCH_TOOL]
     )
     message = response.choices[0].message
