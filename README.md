@@ -8,7 +8,7 @@
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Grafana](https://img.shields.io/badge/Grafana-F46800?logo=grafana&logoColor=white)
-![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white)
+[![Tests](https://github.com/sfragkiadakhs/coffee-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/sfragkiadakhs/coffee-assistant/actions/workflows/tests.yml)
 
 A RAG chatbot that answers coffee questions from Wikipedia articles, with measured retrieval and answer quality.
 Capstone project of LLM Zoomcamp 2026 ([certificate](#certificate)).
@@ -129,9 +129,10 @@ Naming the tool in the question makes the call reliable.
 uv run pytest
 ```
 
-Unit tests live in `tests/` and run without a database or model download. `test_rag.py`
-still needs `OPENAI_API_KEY` set, because `rag.py` creates the OpenAI client when it is
-imported. The tests replace the LLM with a fake, so no API call is made.
+Unit tests live in `tests/` and run without a database, a model download or an API key.
+The tests replace the LLM with a fake, so no API call is made. GitHub Actions
+(`.github/workflows/tests.yml`) runs them on every push, on a fresh Ubuntu runner, with the
+exact package versions from `uv.lock`.
 
 ## Ground truth
 
@@ -373,6 +374,18 @@ dashboard definition. Import it via Grafana's UI (Dashboards → New → Import)
   measured.
 
 ## Troubleshooting
+
+**Tests passed on my laptop and failed in CI**
+
+- **Symptom:** the first CI run failed at import with `openai.OpenAIError: Missing
+  credentials`. All tests passed locally.
+- **Root cause:** `rag.py` created the OpenAI client at import time. My laptop has the key
+  in `.env`, the CI runner has no `.env`, so importing `rag` failed before any test ran.
+- **Fix:** the client is created lazily in `get_client()` on the first real call and
+  reused after that. A test checks that two calls return the same client. A manual
+  `llm()` call checked the real path, because the tests fake it.
+- **Lesson:** a clean machine finds what my laptop hides. Green tests only prove what
+  they test.
 
 **The model called `web_search` with an argument it doesn't have**
 
