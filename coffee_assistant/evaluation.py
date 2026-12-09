@@ -36,6 +36,7 @@ def mrr(relevance_total):
         for rank, relevant in enumerate(line, start=1):
             if relevant:
                 total_score = total_score + 1 / rank
+                break
 
     return total_score / len(relevance_total)
 

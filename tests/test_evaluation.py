@@ -98,6 +98,12 @@ def test_mrr_is_lower_when_the_hit_is_further_down():
     assert mrr(hit_at_rank_4) == 0.25
 
 
+def test_mrr_counts_only_the_first_hit():
+    multiple_hit = [[False, True, True, False]]
+
+    assert mrr(multiple_hit) == 0.5
+
+
 def test_evaluate_works():
     ground_truth = [
         {"question": "What is arabica?", "chunk_id": "1"},
