@@ -5,7 +5,6 @@ import numpy as np
 from coffee_assistant import ingest
 from coffee_assistant.embedder import Embedder
 
-
 _index = None
 _embedder = None
 _chunks = None

@@ -77,7 +77,7 @@ def test_http_error_returns_message(monkeypatch):
 
     monkeypatch.setenv("TAVILY_API_KEY", "test-key")
     monkeypatch.setattr(rag.requests, "post",
-                        lambda *a, **kw: NS(raise_for_status=server_error, json=lambda: {}))
+                        lambda *a, **kw: NS(raise_for_status=server_error, json=dict))
 
     text = rag.web_search("arabica price today")
 

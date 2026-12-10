@@ -1,4 +1,4 @@
-from coffee_assistant.evaluation import classify, score_case, hit_rate, mrr, evaluate
+from coffee_assistant.evaluation import classify, evaluate, hit_rate, mrr, score_case
 
 
 def test_database_source_is_db():

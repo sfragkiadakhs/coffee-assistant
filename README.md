@@ -126,13 +126,14 @@ Naming the tool in the question makes the call reliable.
 ### Running the tests
 
 ```bash
+uv run ruff check .
 uv run pytest
 ```
 
 Unit tests live in `tests/` and run without a database, a model download or an API key.
 The tests replace the LLM with a fake, so no API call is made. GitHub Actions
-(`.github/workflows/tests.yml`) runs them on every push, on a fresh Ubuntu runner, with the
-exact package versions from `uv.lock`.
+(`.github/workflows/tests.yml`) runs ruff and then the tests on every push, on a fresh
+Ubuntu runner, with the exact package versions from `uv.lock`.
 
 ## Ground truth
 

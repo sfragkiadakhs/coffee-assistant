@@ -1,7 +1,8 @@
 import os
-import psycopg
 from datetime import datetime
 from zoneinfo import ZoneInfo
+
+import psycopg
 from dotenv import load_dotenv
 
 load_dotenv()

@@ -1,7 +1,9 @@
+from pathlib import Path
+
 import numpy as np
 import onnxruntime as ort
 from tokenizers import Tokenizer
-from pathlib import Path
+
 from coffee_assistant import download_embedder
 
 MODELS_DIR = Path(__file__).resolve().parent.parent / "models"

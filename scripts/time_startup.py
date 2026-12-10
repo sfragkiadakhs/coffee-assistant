@@ -2,11 +2,13 @@ import time
 
 t0 = time.perf_counter()
 from coffee_assistant.embedder import Embedder
+
 embedder = Embedder()
 t1 = time.perf_counter()
 
 
 from coffee_assistant import retrieval
+
 t2 = time.perf_counter()
 
 chunks = retrieval.get_index().docs

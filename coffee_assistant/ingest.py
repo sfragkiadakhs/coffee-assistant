@@ -1,15 +1,16 @@
-import requests
-import time
-import dlt
-from gitsource import chunk_documents
-import duckdb
-from minsearch import Index
+import logging
 import os
-
+import time
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+import dlt
+import duckdb
+import requests
+from gitsource import chunk_documents
+from minsearch import Index
 
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+logger = logging.getLogger(__name__)
 
 def build_index(chunks):
     index = Index(
@@ -31,6 +32,7 @@ def run_ingestion_pipeline():
     )
 
     info = pipeline.run(fetch_articles(titles),write_disposition="replace")
+    logger.info("dlt load finished: %s", info)
 
 
 def load_index():
@@ -57,8 +59,7 @@ def fetch_article(title, session):
     ).json()
     time.sleep(0.1)  # be a polite API citizen
 
-    return list(req_json['query']['pages'].values())[0]
-
+    return next(iter(req_json['query']['pages'].values()))  # one title -> one page
 
 
 @dlt.resource(table_name="chunks")
@@ -84,12 +85,10 @@ def fetch_articles(titles):
         # passage spanning a chunk boundary still appears whole in at least one chunk
         chunks = chunk_documents([article_data], size=2000, step=1000, content_field_name="text")
         
-        # number chunks per document (604727_1, 604727_2, ...) since chunk_documents
+        # number chunks per document (604727_0, 604727_1, ...) since chunk_documents
         # only gives us a "start" offset, not a stable id
-        chunk_id = 0
-        for chunk in chunks:
+        for chunk_id, chunk in enumerate(chunks):
             doc_id = chunk['doc_id']
             chunk["chunk_id"] = f"{doc_id}_{chunk_id}"
-            chunk_id += 1
             
             yield chunk

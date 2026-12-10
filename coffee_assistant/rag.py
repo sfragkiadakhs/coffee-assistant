@@ -1,9 +1,13 @@
-from openai import OpenAI
-from dotenv import load_dotenv
-from coffee_assistant import retrieval
-from time import time
+import json
+import os
 from datetime import date
-import json, os, requests
+from time import time
+
+import requests
+from dotenv import load_dotenv
+from openai import OpenAI
+
+from coffee_assistant import retrieval
 
 load_dotenv()
 _client = None

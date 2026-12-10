@@ -1,8 +1,9 @@
 import random
 
 import streamlit as st
+
+from coffee_assistant import db, retrieval
 from coffee_assistant.rag import rag
-from coffee_assistant import retrieval, db
 
 st.set_page_config(page_title="Coffee Assistant", page_icon="☕")
 
