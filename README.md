@@ -514,10 +514,6 @@ dashboard definition. Import it via Grafana's UI (Dashboards → New → Import)
 - `scripts/time_startup.py`: measures how long each startup step takes.
 - `scripts/record_demo.py`: records `images/demo.gif` from the live app with Playwright and
   ffmpeg (`uv run --with playwright python -m scripts.record_demo`).
-- `requirements.txt`: pip-format dependency list generated from `pyproject.toml`/`uv.lock`
-  via `uv export --no-dev --no-hashes --no-emit-project --format requirements-txt -o requirements.txt`,
-  for hosts (e.g. Streamlit Community Cloud) that don't install from `uv.lock` directly.
-  Regenerate it after changing dependencies.
 
 ## Certificate
 

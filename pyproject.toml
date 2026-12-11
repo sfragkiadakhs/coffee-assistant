@@ -7,6 +7,7 @@ requires-python = ">=3.14"
 dependencies = [
     "dlt[duckdb]>=1.30.0",
     "gitsource>=0.0.5",
+    "huggingface-hub>=1.30.0",
     "jupyter>=1.1.1",
     "mcp[cli]>=2.3.0",
     "minsearch>=0.2.0",
@@ -24,7 +25,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "huggingface-hub>=1.30.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
