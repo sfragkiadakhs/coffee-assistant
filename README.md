@@ -251,52 +251,49 @@ Run it with `uv run python -m eval.run_borderline` (27 real API calls, about $0.
 **What talks to what**, grouped by where it runs:
 
 ```mermaid
-flowchart TB
-    User["User"]
-    AIApp["AI app, e.g. Claude Desktop"]
-
-    subgraph App["Coffee Assistant (Docker, or Streamlit Cloud for the demo)"]
+flowchart LR
+    User(["User"])
+    AIApp(["AI app"])
+    subgraph App["Coffee Assistant"]
         UI["Streamlit UI"]
         MCP["MCP server"]
         RAG["rag()"]
         Hybrid["Hybrid search"]
     end
-
-    subgraph Data["Knowledge base (built once, shipped with the app)"]
-        Chunks[("Chunks")]
-        Vectors[("Vectors")]
+    subgraph Data["Data"]
+        DB[("Chunks +<br/>vectors")]
     end
-
     subgraph APIs["External APIs"]
         OpenAI["OpenAI"]
         Tavily["Tavily"]
     end
-
-    subgraph Monitoring["Logging and monitoring"]
+    subgraph Monitoring["Monitoring"]
         Postgres[("PostgreSQL")]
         Grafana["Grafana"]
     end
-
-    User -->|asks| UI
-    AIApp -->|calls| MCP
-    UI -->|calls| RAG
-    MCP -->|calls| RAG
-    RAG -->|searches| Hybrid
-    Hybrid -->|reads| Chunks
-    Hybrid -->|reads| Vectors
-    RAG -->|prompts| OpenAI
-    RAG -->|searches the web| Tavily
-    UI -->|logs| Postgres
-    Grafana -->|queries| Postgres
+    User --> UI
+    AIApp --> MCP
+    UI --> RAG
+    MCP --> RAG
+    RAG --> OpenAI
+    RAG --> Tavily
+    RAG --> Hybrid
+    Hybrid --> DB
+    UI --> Postgres
+    Grafana --> Postgres
+    style App fill:#54aeff22,stroke:#54aeff
+    style Data fill:#4ac26b22,stroke:#4ac26b
+    style APIs fill:#d4a72c22,stroke:#d4a72c
+    style Monitoring fill:#a475f922,stroke:#a475f9
 ```
 
 | Component | Details |
 |---|---|
-| Streamlit UI | `streamlit_app.py`, chat kept in `st.session_state`, port 8501 |
+| Streamlit UI | `streamlit_app.py`, chat kept in `st.session_state`, port 8501; runs in Docker, or on Streamlit Cloud for the demo |
 | MCP server | `mcp_server.py`, one tool `ask_coffee_assistant`, stdio |
 | `rag()` | `coffee_assistant/rag.py`: query rewrite, prompt, tool loop, token cost |
 | Hybrid search | `retrieval.py`: keyword (minsearch, TF-IDF) and vector search (local ONNX MiniLM, no API), merged with RRF (k=1), top 10 |
-| Chunks, Vectors | `data/coffee.duckdb` (Wikipedia chunks), `data/embeddings.npz` (their vectors) |
+| Chunks, Vectors | `data/coffee.duckdb` (Wikipedia chunks), `data/embeddings.npz` (their vectors); built once, shipped with the app |
 | OpenAI | gpt-4o-mini, for the rewrite and the answer |
 | Tavily | web search API, 3 results with their URLs |
 | PostgreSQL | `conversations` + `feedback` tables (local in Docker, Neon for the live demo) |
